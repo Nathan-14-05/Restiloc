@@ -1,0 +1,524 @@
+== Mission 1 – Gestion des prestations de remise en état (PREE)
+
+====
+**Question 1.1**
+====
+
+[plantuml, diagramme_pree, png]
+....
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam shadowing false
+
+class Modele {
+  + id : int <<identifiant>>
+  + libelle : string
+  + marque : string
+}
+
+class Vehicule {
+  + immatriculation : string <<identifiant>>
+  + anneeMiseEnCirculation : int
+  + couleur : string
+}
+
+class Dossier {
+  + refDossier : string <<identifiant>>
+  + nomFichierExpertise : string
+}
+
+abstract class PREE {
+  + numOrdre : int <<identifiant>>
+  + libelle : string
+  + description : string
+  + photo : string
+}
+
+class PrestationPeinture {
+  + elementCarrosserie : string
+  + typeTraitement : string
+}
+
+class PrestationPiece {
+  + refPiece : string
+  + libellePiece : string
+  + quantite : int
+}
+
+' Relations
+Vehicule "0..*" -- "1" Modele
+Dossier "0..1" -- "1" Vehicule : concerne >
+Dossier "1" *-- "1..*" PREE : contient >
+PREE <|-- PrestationPeinture
+PREE <|-- PrestationPiece
+
+@enduml
+....
+
+
+== Mission 2 – Gestion des rendez-vous
+
+====
+**Question 2.1**
+====
+
+Le choix d'une classe abstraite pour `Expertise` se justifie par trois raisons majeures :
+
+1. **Non-instanciation** : Dans le contexte métier, une expertise n'existe pas "en général". Elle est soit un `RDV_Client`, soit un `Pool_Garage`. Le type `abstract` interdit de créer un objet `Expertise` seul, garantissant la cohérence des données.
+2. **Facturisation (Héritage)** : Elle regroupe tous les attributs communs (`codeDossier`, `immatriculation`, `dateHeureRDV`, etc.) pour éviter la duplication de code dans les classes filles.
+3. **Polymorphisme** : Elle permet de manipuler une collection unique de type `List<Expertise>` contenant indifféremment des objets des deux types de sous-classes.
+
+====
+**Question 2.2**
+====
+
+Cette méthode permet d'instancier un nouvel objet de type `Pool_Garage` et de l'ajouter à la collection `lesExpertises` de la société de financement concernée.
+
+[source, csharp]
+----
+public void AjouterExpertisePool(string dossier, DateTime dateHeure, string lieu, string adresse, string immat, string marque, string modele)
+{
+    // 1. Instanciation d'un nouvel objet Pool_Garage (classe concrète)
+    // On utilise les paramètres reçus par la méthode
+    Pool_Garage uneExpertise = new Pool_Garage(dossier, dateHeure, lieu, adresse, immat, marque, modele);
+
+    // 2. Ajout de l'objet à la liste de la société de financement
+    this.lesExpertises.Add(uneExpertise);
+}
+----
+
+====
+**Question 2.3**
+====
+
+Conformément aux principes d'encapsulation, cette méthode retourne la valeur de l'attribut privé `motif`.
+
+[source, csharp]
+----
+public string GetMotif()
+{
+    // Retourne le motif de l'indisponibilité enregistré
+    return this.motif;
+}
+----
+
+====
+**Question 2.4**
+====
+
+[source, csharp]
+----
+public List<Expertise> LesExpertisesIndispos()
+{
+    // 1. Initialisation de la liste de retour
+    List<Expertise> lesIndispos = new List<Expertise>();
+
+    // 2. Parcours de la collection complète des expertises
+    foreach (Expertise uneExpertise in this.lesExpertises)
+    {
+        // 3. Vérification : l'expertise a-t-elle une indisponibilité associée ?
+        // On utilise la méthode GetIndisponibilite() définie dans la classe Expertise
+        if (uneExpertise.GetIndisponibilite() != null)
+        {
+            // 4. Si oui, on l'ajoute à notre liste de résultats
+            lesIndispos.Add(uneExpertise);
+        }
+    }
+
+    // 5. Retour de la sous-liste filtrée
+    return lesIndispos;
+}
+----
+
+====
+**Question 2.5**
+====
+
+Cette méthode calcule le nombre d'expertises dont le motif d'indisponibilité correspond à la chaîne de caractères passée en paramètre.
+
+[source, csharp]
+----
+public int NbIndisponibilites(string leMotif)
+{
+    // 1. Initialisation du compteur
+    int nb = 0;
+
+    // 2. Parcours de la collection complète des expertises
+    foreach (Expertise uneExpertise in this.lesExpertises)
+    {
+        // 3. Récupération de l'objet Indisponibilite associé
+        Indisponibilite uneIndispo = uneExpertise.GetIndisponibilite();
+
+        // 4. Test : l'indisponibilité existe-t-elle ET le motif correspond-il ?
+        // On utilise la méthode GetMotif() de l'objet Indisponibilite
+        if (uneIndispo != null && uneIndispo.GetMotif() == leMotif)
+        {
+            // 5. Incrémentation du compteur
+            nb++;
+        }
+    }
+
+    // 6. Retour du résultat final
+    return nb;
+}
+----
+
+== Mission 3 – Application mobile pour les experts
+
+====
+**Question 3.1**
+====
+1) Liste des informations (date, heure, immatriculation, marque, modèle, expert) triée par date/heure croissantes.
+
+[source, sql]
+----
+SELECT
+    M.dateMission,
+    M.heureDebut,
+    M.immatriculation,
+    V.marque,
+    V.modele,
+    E.nom,
+    E.prenom
+FROM MissionExpertise M
+JOIN Expert E ON M.idExpert = E.idExpert
+JOIN VehiculeExpertise V ON M.idMission = V.idMission
+ORDER BY M.dateMission ASC, M.heureDebut ASC;
+----
+
+2) Nombre de véhicules expertisés en 2018 pour chaque expert.
+
+[source, sql]
+----
+SELECT
+    E.nom,
+    E.prenom,
+    COUNT(M.idMission) AS nbVehiculesExpertises
+FROM Expert E
+JOIN MissionExpertise M ON E.idExpert = M.idExpert
+WHERE M.dateMission >= '2018-01-01' AND M.dateMission <= '2018-12-31'
+GROUP BY E.idExpert, E.nom, E.prenom;
+----
+
+3) Liste des garages (id, nom, ville, tel) ayant plus de 100 missions créées.
+
+[source, sql]
+----
+SELECT
+    G.idGarage,
+    G.nom,
+    G.ville,
+    G.tel,
+    COUNT(M.idMission) AS totalMissions
+FROM Garage G
+JOIN MissionExpertise M ON G.idGarage = M.idGarage
+GROUP BY G.idGarage, G.nom, G.ville, G.tel
+HAVING COUNT(M.idMission) > 100;
+----
+
+
+====
+**Question 3.2**
+====
+
+L'architecture repose sur un modèle client-serveur communiquant via le protocole HTTP. Voici le détail des interactions :
+
+==== Schéma des flux (PlantUML)
+
+[plantuml, architecture_restiloc, png]
+....
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+
+node "Smartphone Android" as Mobile {
+  component [Application Java] as Java
+}
+
+node "Serveur Web (Apache)" as Web {
+  component [Script PHP] as PHP
+}
+
+database "SGBD SQL Server" as DB {
+  storage [Tables & Vues] as Data
+}
+
+' Flux de données
+Mobile -> Web : 1. Requête HTTP GET (idExpert)
+Web -> DB : 2. Requête SQL (SELECT...)
+DB -> Web : 3. Jeu de données (Rows)
+Web -> Mobile : 4. Réponse JSON (Texte structuré)
+@enduml
+....
+
+==== Localisation de l'exécution du code
+
+[cols="1,2,3", options="header"]
+|===
+| Composant | Code exécuté | Rôle principal
+| **Application Android** | Java (Document 9) | Demande les données via `GestionURL`, décode le JSON et gère l'affichage (`ListAdapter`).
+| **Serveur Apache** | PHP (Document 6) | Reçoit la requête, sécurise l'accès et transforme les données SQL en format d'échange JSON.
+| **SGBD SQL Server** | SQL (Question 3.1) | Stocke les missions, les experts et les véhicules. Exécute les tris et les filtres.
+|===
+
+
+====
+**Question 3.3** Corriger l’erreur dans le code pour que le nom du garage apparaisse conformément à la maquette. Indiquer les fichiers et numéros de lignes concernés.
+====
+
+=== Question 3.3 : Correction de l'affichage du nom du garage
+
+Pour que le nom du garage s'affiche comme sur la maquette, deux corrections sont nécessaires : une dans le service Web (source de donnée) et une dans l'application mobile (affichage).
+
+==== 1. Correction du Service Web (Document 6 : PHP)
+Le nom du garage n'est pas extrait de la base de données.
+* **Fichier :** `getLesMissionsByIdExpert.php`
+* **Ligne :** 7 (environ)
+* **Correction :** Ajouter `G.nom AS nomGarage` dans la clause SELECT.
+
+[source, php]
+----
+$sql = "SELECT idMission, heureDebut, ville, G.nom AS nomGarage, V.immatriculation AS immatriculation, marque, modele";
+----
+
+==== 2. Correction de l'Application Mobile (Document 9 : Java)
+Il faut mettre à jour le `ListAdapter` pour afficher cette nouvelle donnée dans le bon composant graphique.
+* **Fichier :** `ListAdapter.java`
+* **Ligne :** 74 (Modification)
+* **Correction :** Concaténer la ville et le nom du garage dans le même TextView (ou utiliser un TextView dédié si la maquette le permet).
+
+[source, java]
+----
+// Ancienne ligne 74 :
+// txtVille.setText(list.get(position).getString("ville"));
+
+// Nouvelle ligne corrigée :
+txtVille.setText(list.get(position).getString("ville") + " " + list.get(position).getString("nomGarage"));
+----
+
+==== Justification
+Conformément au Document 8 (maquette), la ville et le nom du garage apparaissent sur la même ligne. En ajoutant le champ dans la requête SQL et en mettant à jour le `setText` en Java, on respecte l'interface graphique attendue par l'utilisateur.
+
+== Mission 4 – Cybersécurité et accompagnement de la transformation numérique
+
+====
+**Question 4.1.1**
+====
+
+L'expertise de fin de contrat étant une donnée contractuelle et financière, la base de données de RestiLoc est soumise à des risques critiques. Voici deux risques majeurs identifiés :
+
+[cols="1,2,2", options="header"]
+|===
+| Critère DICP | Risque identifié | Mesure de sécurité proposée
+| **Intégrité** | **Modification frauduleuse des frais de remise en état** : Un utilisateur ou un attaquant modifie le montant des réparations dans la base SQL pour réduire la facture du client. | Mise en place de **sommes de contrôle (hash)** sur les lignes sensibles et gestion stricte des **droits d'accès (ACL)** : seul le profil "Expert" peut modifier un dossier, et toute modification est enregistrée.
+| **Disponibilité** | **Indisponibilité du serveur SQL lors d'une expertise terrain** : L'expert ne peut pas accéder au planning ou enregistrer les photos, bloquant ainsi le processus de restitution du véhicule. | Mise en œuvre d'une **redondance du serveur de base de données** (Cluster ou Mirroring) et mise en place d'une politique de **sauvegardes régulières** (Full, Différentielle, Journal des transactions) avec test de restauration.
+|===
+
+====
+**Question 4.1.2**
+====
+
+Critère DICP lié à la photographie des prestations (PREE)
+
+Dans le cadre d'une expertise de restitution, la mémorisation d'une photo pour chaque Prestation de Remise en État (PREE) vise principalement le critère de la **Preuve** (également appelé **Traçabilité**).
+
+====
+**Question 4.2.1**
+====
+
+Données personnelles vs Données sensibles
+
+Le RGPD (Règlement Général sur la Protection des Données) établit une hiérarchie dans la protection des informations selon leur nature.
+
+==== 1. Définitions
+* **Donnée à caractère personnel** : Toute information se rapportant à une personne physique identifiée ou identifiable (ex: nom, prénom, email, numéro de téléphone, plaque d'immatriculation).
+* **Donnée sensible** : Une catégorie particulière de données dont le traitement est, par principe, **interdit** (sauf exceptions). Elles révèlent l'origine raciale, les opinions politiques, les convictions religieuses, l'état de santé, l'orientation sexuelle ou des données biométriques/génétiques.
+
+==== 2. Analyse de la table "Expert"
+Les données de la table `Expert` (`nom`, `prenom`, `email`, `login`, `mdp`) sont des **données à caractère personnel**, mais elles ne sont **PAS des données sensibles**.
+
+====
+**Question 4.2.2**
+====
+
+. Principe du hachage
+Le hachage consiste à transformer une donnée (le mot de passe) en une suite de caractères de longueur fixe (l'empreinte ou "hash") via une fonction mathématique non réversible.
+* **Irréversibilité** : On peut facilement calculer le hash à partir du mot de passe, mais il est mathématiquement impossible de retrouver le mot de passe à partir du hash.
+* **Déterminisme** : Un même mot de passe donnera toujours le même hash. Pour vérifier une connexion, le système hache le mot de passe saisi et le compare au hash stocké en base.
+
+==== 2. Pourquoi le hachage est préférable au chiffrement ?
+* **Le chiffrement est réversible** : Il nécessite une clé de déchiffrement. Si un pirate vole la base ET la clé, il peut retrouver tous les mots de passe.
+* **Le hachage est à sens unique** : Il n'existe pas de "clé" pour faire le chemin inverse. C'est donc beaucoup plus robuste en cas de fuite de données.
+
+2)
+Algorithme recommandé par l'ANSSI
+Pour une robustesse maximale, l'ANSSI recommande l'utilisation d'algorithmes de la famille **SHA-2** (comme **SHA-256**) ou, mieux encore pour les mots de passe, des fonctions à coût de calcul ajustable comme **Argon2** ou **Bcrypt**.
+----
+Exemple : SHA-256 ou SHA-512
+----
+
+=== 4.3 Sécurité applicative et SQL
+
+====
+**Question 4.3.1**
+====
+
+1. Identification de la ligne concernée
+La faille majeure se situe à la **ligne 11** du script PHP :
+
+[source, php]
+----
+$sql .= " WHERE idExpert = ".$id;
+----
+
+==== 2. Mécanisme de l'attaque : L'Injection SQL
+Le problème vient de la **concaténation directe** (l'usage du point `.` en PHP) d'une variable provenant de l'utilisateur (`$id`) dans une requête SQL.
+
+* **L'origine du danger** : La variable `$id` est récupérée via `$_GET['idExpert']`, ce qui signifie qu'elle provient directement de l'URL du navigateur (ex: `...php?idExpert=2`). Un utilisateur malveillant peut donc modifier cette valeur très facilement.
+* **Le détournement de logique** : L'attaquant peut saisir du code SQL à la place d'un simple chiffre.
+** Exemple d'attaque (Le "OR 1=1") :** Si l'attaquant appelle l'URL avec `idExpert=2 OR 1=1`, la requête finale reçue par la base de données sera :
+`SELECT ... WHERE idExpert = 2 OR 1=1`
+Comme `1=1` est toujours vrai, le serveur renverra **toutes les missions de tous les experts** de la base de données, brisant totalement la confidentialité.
+* **Le risque de destruction** : Un attaquant plus agressif pourrait injecter une commande de suppression : `2; DROP TABLE Expert;`. Le point-virgule termine la première instruction et lance la seconde, ce qui supprimerait purement et simplement la table des experts.
+
+
+2.
+Voici la proposition de réécriture sécurisée en utilisant les requêtes préparées de l'extension PDO. C'est la méthode standard recommandée pour neutraliser définitivement les risques d'injection SQL.
+
+AsciiDoc
+=== Question 4.3.1 (Suite) : Réécriture sécurisée avec PDO
+
+Pour corriger la faille, nous séparons la structure de la requête SQL des données fournies par l'utilisateur en utilisant des **paramètres liés** (ou marqueurs).
+
+[source, php]
+----
+<?php
+try {
+    $bdd = new PDO('sqlsrv:server=...;Database=...', '...', '...');
+
+    // 1. Récupération de la donnée utilisateur
+    $id = $_GET['idExpert'];
+    $dateDuJour = DATE("Y-m-d");
+
+    // 2. Préparation de la requête avec des marqueurs nommés (:idExpert et :dateMission)
+    // On ne concatène plus jamais de variables directement dans la chaîne $sql
+    $sql = "SELECT idMission, heureDebut, ville, V.immatriculation AS immatriculation, marque, modele";
+    $sql .= " FROM MissionExpertise M";
+    $sql .= " JOIN Garage G ON M.idGarage = G.idGarage";
+    $sql .= " JOIN VehiculeExpertise V ON M.idMission = V.idMission";
+    $sql .= " WHERE idExpert = :idExpert";
+    $sql .= " AND dateMission = :dateMission";
+    $sql .= " ORDER BY heureDebut ASC";
+
+    $reponse = $bdd->prepare($sql);
+
+    // 3. Exécution de la requête en passant les valeurs dans un tableau
+    // Le moteur SQL traitera ces valeurs comme du texte pur, sans jamais les exécuter
+    $reponse->execute([
+        'idExpert' => $id,
+        'dateMission' => $dateDuJour
+    ]);
+
+    $resultat = $reponse->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (Exception $e) {
+    die('Erreur : ' . $e->getMessage());
+}
+
+echo(json_encode($resultat));
+?>
+----
+
+====
+**Question 4.3.2**
+====
+
+L'URL utilisée dans le `MainActivity.java` présente une vulnérabilité critique de type **IDOR**.
+
+==== 1. Identification de la faille
+Dans l'URL `http://www.restiloc.fr/api/getLesMissionsByIdExpert.php?idExpert=2`, l'identifiant de l'expert (`idExpert=2`) est passé en **paramètre clair** dans la requête HTTP GET.
+
+Le script PHP (Document 6) utilise cet identifiant pour filtrer les données (`WHERE idExpert = $id`) mais **ne vérifie jamais** si l'expert qui appelle l'URL est bien celui qui possède l'ID n°2.
+
+==== 2. Mécanisme de l'abus par un expert malveillant
+Un expert malveillant (ou simplement curieux) peut exploiter cette faille par une technique simple d'**incrémentation de paramètre** :
+
+1. L'expert se connecte légitimement avec son compte (ex: ID n°5).
+2. Il intercepte ou modifie manuellement l'URL dans son navigateur ou via un outil de test (type Postman/Burp Suite).
+3. Il change simplement la valeur : il remplace `idExpert=5` par `idExpert=1`, `idExpert=2`, `idExpert=3`, etc.
+4. Comme le serveur ne vérifie pas l'identité de l'appelant (absence de jeton de session ou de token de sécurité), il renverra les plannings de **tous ses collègues**.
+
+==== 3. Conséquences pour RestiLoc
+* **Atteinte à la confidentialité** : Fuite de données personnelles (noms, adresses des clients, plaques d'immatriculation).
+* **Non-conformité au RGPD** : Accès non autorisé à des données à caractère personnel.
+* **Risque de vol de clientèle** : Un expert pourrait voir les rendez-vous de ses concurrents ou collègues.
+
+=== 4.4 Intégrité des données et audit (Déclencheurs)
+
+====
+**Question 4.4.1**
+====
+
+Ce trigger permet de garder une trace indélébile de chaque mission supprimée dans la base de données, répondant ainsi aux exigences de traçabilité du SI.
+
+[source, sql]
+----
+CREATE TRIGGER trig_audit_delete_mission
+ON MissionExpertise
+AFTER DELETE
+AS
+BEGIN
+    -- Désactive le comptage des lignes pour optimiser les performances
+    SET NOCOUNT ON;
+
+    -- Insertion dans la table d'audit
+    -- 'deleted' est une table virtuelle temporaire contenant les lignes venant d'être supprimées
+    INSERT INTO AUDIT_SUPPRESSION (idMissionSupprimee, dateSuppression)
+    SELECT idMission, GETDATE()
+    FROM deleted;
+END;
+----
+
+
+= Synthèse du Projet Restiloc : Services Web et Sécurité
+
+== 1. Modélisation : Différenciation Peinture et Pièce
+Pour différencier ces prestations, nous avons utilisé l'**héritage (spécialisation)**.
+* Une table mère `Prestation` contient les propriétés communes (id, libellé).
+* Deux tables filles `PrestationPeinture` (indexPeinture) et `PrestationPiece` (refPiece) y sont liées par une clé primaire qui est aussi une clé étrangère.
+Cette structure évite les valeurs nulles et respecte la 3ème Forme Normale (3FN).
+
+== 2. Justification de la classe abstraite Expertise
+La classe `Expertise` est déclarée **abstraite** car elle sert de modèle générique. Dans le monde réel, on n'instancie jamais une "Expertise" seule ; on instancie soit une "Peinture", soit une "Pièce". Cela force les développeurs à utiliser les sous-classes et garantit l'intégrité du modèle métier.
+
+== 3. Architecture applicative (Échange de données)
+L'architecture suit un modèle **Client/Serveur** en 3 tiers :
+1. **SGBD (MySQL)** : Stocke les données brutes.
+2. **Serveur PHP** : Joue le rôle d'API. Il interroge la BDD via PDO et convertit les résultats en format **JSON**.
+3. **Client JavaFX/Android** : Envoie une requête HTTP, reçoit le flux JSON, le décode et l'affiche dans l'interface utilisateur.
+
+== 4. Vulnérabilité IDOR (Identifiant en clair)
+La présence de l'ID en clair (`idExpert=2`) permet à un utilisateur de modifier manuellement la valeur dans l'URL pour accéder aux données d'un autre expert. C'est une **IDOR** (Insecure Direct Object Reference) car le serveur fait confiance à l'ID fourni sans vérifier si l'utilisateur connecté possède réellement les droits sur cette ressource.
+
+== 5. Indispensabilité du HTTPS
+HTTPS est indispensable car il assure la **confidentialité** et l'**intégrité** du transport. Même avec une authentification, sans HTTPS, le login, le mot de passe et le token circulent en clair sur le réseau et peuvent être interceptés (attaque Man-in-the-Middle).
+
+== 6. RGPD : Donnée personnelle vs Donnée sensible
+* **Donnée à caractère personnel** : Toute information permettant d'identifier directement ou indirectement une personne (nom, email, plaque d'immatriculation).
+* **Donnée sensible** : Sous-catégorie très protégée (origines raciales, opinions politiques, données de santé, religion). Dans Restiloc, nous traitons des données personnelles, mais pas sensibles.
+
+== 7. Hachage vs Chiffrement des mots de passe
+Le **hachage** (ex: BCrypt) est une fonction à sens unique : on ne peut pas retrouver le mot de passe original à partir du hash. Le **chiffrement** est réversible (nécessite une clé). Le hachage est préférable car même en cas de vol de la base de données, l'attaquant ne peut pas déchiffrer les mots de passe.
+
+== 8. Critère du DICP et archivage photo
+L'archivage obligatoire d'une photo vise principalement la **Preuve (ou Non-répudiation)**, rattachée au critère d'**Intégrité**. La photo prouve l'état réel du véhicule au moment de l'expertise, empêchant toute contestation ultérieure par le client ou le garage.
+
+== 9. Fonctionnement du déclencheur (Trigger)
+Le trigger `trig_audit_delete_mission` s'active **automatiquement** après une instruction `DELETE`. Il récupère les données de la ligne supprimée dans la table système `OLD` (ou `deleted`) et les insère dans la table `AUDIT_SUPPRESSION` avec l'horodatage (`NOW()`). Cela garantit la traçabilité exigée par le RGPD.
+
+== 10. Transformation du flux JSON en objets Mission
+La classe `RestiClient` (ou équivalent) réalise un **parsing** (décodage) :
+1. Elle lit la chaîne de caractères JSON.
+2. Elle parcourt le tableau d'objets.
+3. Pour chaque élément, elle instancie un nouvel objet `Mission` en utilisant les "setters" ou le constructeur pour injecter les valeurs (`id`, `date`, `ville`).
