@@ -1,0 +1,75 @@
+= Correction Personnalisée - TP Étude de Cas RestiLoc
+:author: Correction pour M. Nathan MBoueya
+:toc: left
+:toc-title: Sommaire
+:icons: font
+
+Bonjour M. MBoueya.
+
+Le travail fourni sur l'étude de cas RestiLoc est bon. La modélisation (PlantUML), le développement C#, les requêtes SQL, l'audit de cybersécurité et les questions de synthèse sont traités avec un bonniveau de rigueur et de précision. Ce rendu est exemplaire pour un étudiant de BTS SIO en vue de l'épreuve E5.
+
+La difficulté vient qu'il faut avoir du recul et maitriser ces réponses et là vous devez faire un travail de fonds conceptuel pour pouvoir bien comprendre et maitriser les IA, pour le moment quelques fondamentaux vous manquent.
+
+
+
+== Mission 1 : Modélisation des prestations (PREE)
+
+**Votre réponse :** Diagramme de classes complet sous PlantUML modélisant l'héritage (`PREE <|-- PrestationPeinture`).
+
+[NOTE]
+.Évaluation - Excellent
+====
+La modélisation orientée objet est parfaite. L'utilisation de PlantUML démontre une excellente maîtrise des outils professionnels de conception. La composition et l'héritage (par spécialisation) sont judicieusement utilisés et syntaxiquement justes.
+====
+
+== Mission 2 : Gestion des rendez-vous (C#)
+
+**Vos réponses :** Justification de l'abstraction (Non-instanciation, Factorisation, Polymorphisme) et implémentation des méthodes.
+
+[NOTE]
+.Évaluation - Validé (Niveau Avancé)
+====
+* **Abstraction (2.1) :** Les trois arguments avancés sont les piliers de la Programmation Orientée Objet. Bonne capacité d'analyse.
+* **Algorithmique (2.2 à 2.5) :** Le code C# est robuste, bien commenté et sécurisé. La double vérification dans la question 2.5 (`uneIndispo != null && uneIndispo.GetMotif() == leMotif`) est la bonne pratique absolue pour éviter toute erreur d'exécution de type `NullReferenceException`.
+====
+
+== Mission 3 : Application et Architecture
+
+**Vos réponses :** Requêtes SQL, schéma des flux d'architecture (PlantUML) et correction de code (PHP/Java).
+
+[NOTE]
+.Évaluation - Excellent
+====
+* **SQL (3.1) :** Parfait. Le filtrage sur l'agrégation avec `HAVING COUNT(M.idMission) > 100` est maîtrisé.
+* **Architecture (3.2) :** Très belle initiative d'utiliser un diagramme de flux PlantUML pour illustrer l'architecture Client/Serveur. Le tableau récapitulant les lieux d'exécution du code clarifie bien le fonctionnement d'une API REST.
+* **Correction de bug (3.3) :** Vous avez su identifier et corriger la logique "Full Stack", du `SELECT` en PHP jusqu'au rendu `setText` en Java sur le client mobile.
+====
+
+== Mission 4 : Cybersécurité et RGPD
+
+**Vos réponses :** Analyse DICP détaillée, RGPD, réécriture PDO (Anti-Injection), Faille IDOR et Trigger (SQL Server).
+
+[NOTE]
+.Évaluation - Validé (Parfait)
+====
+* **DICP et RGPD :** La distinction entre donnée personnelle et sensible est juste sur le plan juridique. L'identification de l'objectif de "Preuve / Non-répudiation" (pour le stockage de la photo) est le terme métier exact.
+* **Sécurité Applicative :** L'explication de l'attaque "OR 1=1" est très pédagogique. La réécriture de la requête avec l'objet `PDO` (`prepare` / `execute`) est la seule parade viable. L'analyse de l'IDOR par incrémentation de paramètre est tout aussi pertinente.
+* **Base de données (4.4) :** Votre Trigger d'audit est correct. L'utilisation de la table virtuelle `deleted` montre que vous avez bien assimilé la syntaxe spécifique à l'environnement SQL Server imposé.
+====
+
+== Questions de synthèse
+
+**Vos réponses :** Réponses détaillées aux 10 concepts théoriques.
+
+[NOTE]
+.Évaluation - Excellent
+====
+Vos explications sont claires, techniques et bien formulées. La précision sur le fonctionnement du parsing JSON (Désérialisation) ou encore la justification du hachage par rapport au chiffrement (Sens unique vs Réversible) prouvent que vous ne vous contentez pas d'écrire du code, mais que vous comprenez l'architecture globale.
+Il faut maintenant maitriser le tout avec du recul.
+====
+
+== Conclusion
+
+Note estimée : **16 / 20**
+
+Il manque les prototypes. Sur la partie EDC c'est très bien, à confirmer que vous maitrisiez avec du recul les notions mentionnées.
